@@ -127,9 +127,21 @@ impl JtagAdapter {
             self.device.product_id(),
             self.device.product_string().unwrap_or(""),
         ) {
-            // Digilent HS3
-            (0x0403, 0x6014, "Digilent USB Device") => (0x2088, 0x308b),
-            // Digilent HS2
+            // Digilent HS2 and HS3 both report "Digilent USB Device" on newer firmware, but
+            // use different FTDI pin layouts. Their bMaxPower differs: HS2 is 0xfa (500 mA),
+            // HS3 is 0x32 (100 mA).
+            (0x0403, 0x6014, "Digilent USB Device") => match self.device.max_power() {
+                0xfa => (0x00e8, 0x60eb),
+                0x32 => (0x2088, 0x308b),
+                max_power => {
+                    tracing::warn!(
+                        "Unknown bMaxPower {max_power:#04x} for Digilent FT232H; \
+                         assuming JTAG-HS3 pin layout"
+                    );
+                    (0x2088, 0x308b)
+                }
+            },
+            // Digilent HS2 (older/"Adept" product string)
             (0x0403, 0x6014, "Digilent Adept USB Device") => (0x00e8, 0x60eb),
             // Digilent HS1
             (0x0403, 0x6010, "Digilent Adept USB Device") => (0x0088, 0x008b),

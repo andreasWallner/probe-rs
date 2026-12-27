@@ -300,6 +300,8 @@ pub struct Device {
     product_id: u16,
     product_string: Option<String>,
     serial_number: Option<String>,
+    /// `bMaxPower` from the active configuration descriptor (raw USB units of 2 mA).
+    max_power: u8,
 }
 
 impl std::fmt::Debug for Device {
@@ -332,6 +334,7 @@ impl Device {
         let configs: Vec<_> = handle.configurations().collect();
 
         let conf = &configs[0];
+        let max_power = conf.max_power();
         if configs.len() != 1 {
             warn!("device has {} configurations, expected 1", configs.len());
 
@@ -476,6 +479,7 @@ impl Device {
             product_id: usb_device.product_id(),
             product_string: usb_device.product_string().map(|s| s.to_string()),
             serial_number: usb_device.serial_number().map(|s| s.to_string()),
+            max_power,
         })
     }
 
@@ -509,6 +513,11 @@ impl Device {
 
     pub fn product_string(&self) -> Option<&str> {
         self.product_string.as_deref()
+    }
+
+    /// The `bMaxPower` value from the active configuration descriptor (raw USB units of 2 mA).
+    pub fn max_power(&self) -> u8 {
+        self.max_power
     }
 
     pub fn serial_number(&self) -> Option<&str> {
